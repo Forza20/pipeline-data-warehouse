@@ -68,7 +68,7 @@ const out = (r) => `${r.stdout || ''}${r.stderr || ''}`;
 // Auto-activation: every related skill can be loaded by the Skill tool in a run (no disable-model-invocation),
 // pipeline-power-bi names it as a Skill call, and it says how it runs alone.
 {
-  const RELATED = ['analysis-planning', 'schema-dummy-data', 'messy-dataset', 'pbip-layout', 'pbip-catalog', 'pbip-governance', 'reconcile'];
+  const RELATED = ['analysis-planning', 'schema-dummy-data', 'messy-dataset', 'pbip-layout', 'pbip-catalog', 'pbip-governance', 'reconcile', 'review-report'];
   const main = fs.readFileSync(path.join(SKILLS, 'pipeline-power-bi', 'SKILL.md'), 'utf8');
   for (const n of RELATED) {
     const f = path.join(SKILLS, n, 'SKILL.md');
