@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "skills": {
+    "review-report": {
+      "source": "data-goblin/power-bi-agentic-development",
+      "commit": "5f09fd9847eda14a5b1299f251f9756be7973061",
+      "sourceType": "github",
+      "skillPath": "plugins/reports/skills/review-report/SKILL.md",
+      "computedHash": "2997b8b706a55fa538e6ce9b8dc25319a214918dd1e367344b65399ed2ac9666",
+      "installMode": "copy"
+    }
+  }
+}
