@@ -82,8 +82,8 @@ skills need – they run in every run, step 6):
 powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\pipeline-power-bi\scripts\Check-Tools.ps1 -Catalog
 ```
 In the same check, confirm the related skills are next to this one (`.claude/skills/<name>/SKILL.md` for
-`analysis-planning`, `pbip-layout`, `pbip-catalog`, `pbip-governance`, `reconcile`, `schema-dummy-data`,
-`messy-dataset`). A missing one: say which, and which part of the run it switches off.
+`analysis-planning`, `pbip-layout`, `pbip-catalog`, `pbip-governance`, `reconcile`, `review-report`,
+`schema-dummy-data`, `messy-dataset`). A missing one: say which, and which part of the run it switches off.
 In the same turn, start the profiler's warm-up **in the background** (`run_in_background`) – it compiles and
 caches the profiler's C# parts once (about 5 seconds on a new PC), so step 2 does not wait for it:
 ```
@@ -434,6 +434,23 @@ flags and details of the eleven parts below, and the drift check for new files. 
 **New versions of the source files** (`--resume <run-id>` → "New files"): run the drift check first –
 [references/build-steps.md](references/build-steps.md), last section.
 
+## Step 8b – Review the report (always, after the build)
+
+Load the **review-report** skill (Skill call – never imitate it) on `runs/<run-id>/pbip/`, **local files only**
+(also on the "Keep my model" copy). Scope: stage *development*, and only its dimensions **Design and layout**,
+**Data model binding** and **Accessibility, standards and documentation** (static checks on the PBIR files:
+page titles, alt text, tab order, colour-only encoding, contrast, empty visuals, broken field references,
+interaction defaults). Do **not** run its `scripts/` (usage, distribution, performance audit) and do not ask
+for `az login`, a workspace id or Fabric access: they need a published report, and principle 3 holds –
+nothing leaves the machine. Skip its governance dimension (`pbip-governance` covers it) and its "thin report"
+and endorsement checks (the project is local). Where it points to its own design guidelines (`pbi-report-design`),
+use the layout skill's template choices instead; the review never overrides them.
+
+Write the findings, severity-ranked, in English, to `runs/<run-id>/report-review.md`. Change nothing in the
+report: every finding is a question with your recommendation and its alternatives, asked at the hand-over
+(step 10) with the other open decisions, in fast mode too (principle 1). Accepted fixes go through
+`/pipeline-power-bi --resume <run-id>` and a rebuild. Missing skill: say so and skip this step.
+
 ## Step 9 – Check the numbers
 
 Commands and both ways to run the checks: [references/build-steps.md](references/build-steps.md) → "Step 9".
@@ -470,7 +487,7 @@ What was built and the result of the check; links relative to the repository roo
 (always – its full path in the run folder, step 9),
 `grounded-answers.md` (with the open review points from `design.review`), `model-context.md`,
 `model-health.md` (and what the user chose to remove),
-`cleaning-log.md`, `expected-values.md`, and what the chosen skills made (`layout-mapping.md`,
+`cleaning-log.md`, `expected-values.md`, `report-review.md`, and what the chosen skills made (`layout-mapping.md`,
 `pbip/docs/catalog.xlsx`, `pbip/docs/descriptions.xlsx` (name and description of every measure, column and table – all are described in the model), `lineage.html`, `model.dbml`, `governance/handover.md` and the wiki zip, the
 Obsidian note); the governance flags in one line (visible personal data, RLS roles); how to change a choice later: `/pipeline-power-bi --resume <run-id>` → "Change the cleaning of a
 table" → rebuild, or in Power BI Desktop → Transform data → *Applied steps* → right-click a step →
@@ -514,6 +531,7 @@ loaded with the Skill tool at its step, never imitated):
 | `pbip-catalog` | step 6 + 8.6, always | `Catalog: <project>` |
 | `pbip-governance` | step 6 + 8.6, always | `/pbip-governance` on any PBIP |
 | `reconcile` | step 9, on any difference not explained at once | `/reconcile` on two numbers |
+| `review-report` | step 8b, always (local static checks only) | `/review-report` on any PBIR report |
 
 None of them may set `disable-model-invocation` (the Skill tool could not load it in a run);
 `tests/standalone.js` checks this.
