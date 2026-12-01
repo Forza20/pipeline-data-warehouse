@@ -71,7 +71,10 @@ builds on the answers so far.
 
 Cover these three topics, in this order:
 
-1. **Purpose and audience** (1–2 questions) – who opens the report, and which decision it feeds
+1. **Purpose and audience** (1–2 questions) – the **first question** asks three things: which decision
+   the report changes, who takes it, and what the numbers are compared against (previous period, target,
+   other segments). Build its 3 options from the data, each naming all three. A vague answer ("an
+   overview") gets one follow-up. Also who opens the report, and which decision it feeds
    ("Sales managers following monthly revenue per region (Recommended)" · "Finance checking margin per
    product" · "Management: one page with 3–4 headline numbers").
 2. **Business questions and KPIs** (2–3 questions) – the 3–5 questions the report must answer, and the
