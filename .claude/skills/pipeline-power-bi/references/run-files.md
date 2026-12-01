@@ -34,7 +34,8 @@ left out, status).
 {
   "run_id": "2026-11-06_pbi_sales", "name": "Sales", "source_folder": "runs/2026-11-06_pbi_sales/data/",
   "copy_files": true, "report_culture": "en-US", "currency": "USD", "report_language": "en",
-  "analysis": { "purpose": "…", "audience": "sales managers", "questions": [], "kpis": [], "dimensions": [],
+  "analysis": { "purpose": "…", "audience": "sales managers",
+                "decision": "…", "decider": "…", "compared_against": "…", "questions": [], "kpis": [], "dimensions": [],
                 "time_grain": "month", "comparisons": [], "tables": [], "template_hint": "adventureworks", "asked": 6,
                 "dashboard_plan": { "status": "approved", "template": "adventureworks", "pages": [], "kpis": [], "left_out": [] } },
   "tables": {

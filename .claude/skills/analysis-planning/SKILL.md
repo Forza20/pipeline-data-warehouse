@@ -71,9 +71,14 @@ builds on the answers so far.
 
 Cover these three topics, in this order:
 
-1. **Purpose and audience** (1–2 questions) – who opens the report, and which decision it feeds
-   ("Sales managers following monthly revenue per region (Recommended)" · "Finance checking margin per
-   product" · "Management: one page with 3–4 headline numbers").
+1. **Purpose and audience** (1–2 questions) – the **first question** asks three things: which decision
+   the report changes, who takes it, and what the numbers are compared against (previous period, target,
+   other segments). Build its 3 options from the data, each naming all three. A vague answer ("an
+   overview") gets one follow-up. The audience is whoever takes the decision, unless the user names other
+   readers ("Sales manager moves visits to regions falling behind, against last month (Recommended)" ·
+   "Finance controller drops or reprices products, margin against the other products" · "Marketing lead
+   moves budget between channels, revenue against the same month last year"). A comparison over time
+   also goes into `comparisons`, and topic 3 does not ask for it again.
 2. **Business questions and KPIs** (2–3 questions) – the 3–5 questions the report must answer, and the
    headline numbers with their definition (which column, which rows count: paid only? without
    cancelled?). Use multiSelect for "which numbers"; single-select for a definition.
@@ -134,6 +139,9 @@ user dropped in step 5). When the user changes a KPI or page later, update `dash
 "analysis": {
   "purpose": "Follow monthly revenue per region and find regions falling behind",
   "audience": "sales managers",
+  "decision": "Move sales visits to regions falling behind",
+  "decider": "sales manager",
+  "compared_against": "previous month",
   "questions": [ { "text": "Which region had the highest revenue last complete month?", "source": "user" } ],
   "kpis": [ { "name": "Revenue", "definition": "sum of orders.amount, paid orders only", "columns": ["orders.amount", "orders.paid"], "source": "user" } ],
   "dimensions": [ { "column": "customers.region", "source": "user" }, { "column": "orders.channel", "source": "drafted" } ],
@@ -163,6 +171,19 @@ user dropped in step 5). When the user changes a KPI or page later, update `dash
 `dashboard_plan.status`: `approved` (the user picked the plan), `changed` (approved after changes),
 `drafted` (fast mode), `declined` (no dashboard).
 
+Also write the first answer to the top of `runs/<run-id>/docs/model-decisions.md` (standalone: next to
+`analysis.json`), before anything else in the file. Create the file if it is missing; if it exists, replace
+only these three lines, or add them under the heading, and keep the rest:
+
+```markdown
+# Model decisions
+
+**Decision the report changes:** <action it triggers>
+**Who decides:** <role or person>
+**Compared against:** <previous period / target / segments / benchmark>
+```
+
+- `decision`, `decider`, `compared_against`: the first answer, the same text as in `model-decisions.md`.
 - `source`: `user` (picked or typed), `drafted` (not asked – fast mode or over the limit).
 - `tables`: the source tables (profile keys) the KPIs and splits need.
 - `template_hint`: `adventureworks` (orders/products/customers), `business` (marketing/sales/finance
