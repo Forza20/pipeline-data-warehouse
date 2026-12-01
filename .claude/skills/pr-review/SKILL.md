@@ -24,6 +24,17 @@ Input: a file, the current diff, or a branch before its merge.
 10. Style: the project's code style.
 11. For every finding: the risk, the file and line, the rule from the standards, and the suggested change.
 12. The verdict: approve, or changes requested. Give the result as one web page.
+13. Run the final check below, and put its result on the page.
+
+## Final check
+
+Measure every line and report it as passed or failed, with the numbers. Fix what fails and check again. What still fails, or could not be measured, is reported as such, never left out. The fixes are to the review, never to the change.
+
+1. Every file in the diff is covered (N of N).
+2. Each pass, steps 2 to 10, has its findings or the words "no findings" (9 of 9).
+3. Every finding has its risk, file and line, rule and suggested change, and every line number exists in the file.
+4. With one or more open high-risk findings the verdict is changes requested. A declined finding is not open.
+5. `git status` is the same before and after the review, apart from the web page.
 
 ## Pushback
 

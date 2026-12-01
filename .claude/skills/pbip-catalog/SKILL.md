@@ -94,7 +94,7 @@ itself (repo layout, `.claude/skills/`, `~/.claude/skills/`, `/mnt/skills/user/`
    Precedence: edits in Excel > TMDL `///` > AI suggestion. An AI suggestion never overwrites anything,
    except a non-English TMDL description with status *Translate*.
 
-4. **Report and ask about next steps** (AskUserQuestion, multi-select):
+4. **Run the final check (below), then report and ask about next steps** (AskUserQuestion, multi-select):
    - "I will edit/approve descriptions in Excel" → ask for the edited `catalog.xlsx` back and go to step 5.
    - "Lineage overview as HTML" → run `build_catalog.py` again with the same arguments plus `--html`. Tell
      the user that `docs/lineage.html` opens in an ordinary browser. If the session can publish pages (the
@@ -114,7 +114,7 @@ itself (repo layout, `.claude/skills/`, `~/.claude/skills/`, `/mnt/skills/user/`
    - Ask with AskUserQuestion whether the diff may be written. Ask the user to close the project in Power BI
      Desktop first (otherwise Desktop may overwrite the files).
    - On yes: run again with `--apply`, then run `build_catalog.py` again, so the catalog shows the
-     descriptions as written to the model.
+     descriptions as written to the model. Then run the final check again, line 5 included.
 
 6. **dbdocs.io (optional – only on explicit request).** Publishes a hosted page with an ER diagram and a
    searchable catalog from `model.dbml`:
@@ -126,6 +126,17 @@ itself (repo layout, `.claude/skills/`, `~/.claude/skills/`, `/mnt/skills/user/`
    ```
    Needs network access and a dbdocs account. If it fails, deliver the files and explain how the user can run
    the command themselves.
+
+## Final check
+Not after a `--missing-only` run. Measure every line and report it as passed or failed, with the numbers. Fix what fails and check again. What still fails, or could not be measured, is reported as such, never left out.
+
+1. Tables, columns and measures in `catalog.xlsx` (Removed and Changes sheets left out) = the count in the
+   TMDL files, counted there and not taken from `catalog.json`.
+2. 0 key fields have status Missing. Every other Missing field is listed.
+3. Every edit in the previous `catalog.xlsx` is still there (N of N).
+4. Every requested file exists and opens.
+5. After write-back: the diff holds only `///` lines, and the number of fields changed = the Approved rows
+   whose text differs from the model.
 
 ## Fixed rules
 - Never change DAX, Power Query or report files. The only write in the project is `///` lines in step 5 after
