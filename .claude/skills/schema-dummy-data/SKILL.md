@@ -91,6 +91,16 @@ Without `-PlanOnly`, the script writes **one XLSX with a sheet per table** to `-
 row bold, frozen and filtered. `-Format csv` writes one CSV per table instead (UTF-8, comma, `\n`
 line endings – same CSV rules as `messy-dataset`); `both` writes both. About 7 s for 1000 fact rows.
 
+## Step 2b – Final check (before the hand-off)
+
+Measure every line and report it as passed or failed, with the numbers. Fix what fails and check again. What still fails, or could not be measured, is reported as such, never left out.
+
+1. Sheets and columns in the file = the schema, and rows per table = the `-PlanOnly` plan.
+2. 0 orphan foreign keys or name links, and 0 duplicate primary keys.
+3. 0 rows where a derived total differs from quantity × price (skip when there is none).
+4. A second run with the same parameters, `seed` and `endDate` into a scratch folder has the same SHA256.
+5. 0 of the client's rows are in the output, unless `-KeepSampleRows` was used.
+
 ## Step 3 – Hand off to pipeline-power-bi
 
 Point the user at the XLSX as their own file: `/pipeline-power-bi` → "My own files" → paste the
@@ -111,7 +121,7 @@ path of `<name>_dummy.xlsx` (every sheet becomes a table). Say plainly that:
 ## Called from pipeline-power-bi (pipeline mode)
 
 When pipeline-power-bi loads this skill (its step 1, "Only a schema or a few example rows"), run steps
-1–2 as above with these changes, then return to pipeline-power-bi:
+1–2b as above with these changes, then return to pipeline-power-bi:
 
 - `-OutDir runs/<run-id>/source/` and `-Format xlsx` – not Downloads; the run reads the file from there.
 - The locale question is skipped when pipeline-power-bi runs in fast mode: take the recommendation.

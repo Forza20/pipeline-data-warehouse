@@ -72,6 +72,16 @@ Always surface these prominently, even in the quick summary:
 
 Use `:warning:` badges in Markdown output for PII and RLS sections.
 
+### Step 5 — Final check (before the delivery)
+
+Measure every line and report it as passed or failed, with the numbers. Fix what fails and check again. What still fails, or could not be measured, is reported as such, never left out.
+
+1. Tables, measures, relationships and RLS roles in the output = the count in the TMDL files.
+2. Every PII candidate is shown, or listed as reviewed. Every visible candidate is marked as the higher risk.
+3. Wiki bundle: every page is in an `.order` file, and 0 links point at a missing page.
+4. Wiki bundle: 0 `erDiagram` or `classDiagram`, and every diagram uses the `:::mermaid` fence.
+5. 0 DAX expressions in the output are shorter than in the TMDL.
+
 ## Output structure (Azure DevOps wiki bundle)
 
 The wiki bundle follows `Publish code as wiki` conventions:

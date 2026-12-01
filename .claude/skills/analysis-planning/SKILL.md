@@ -192,6 +192,19 @@ only these three lines, or add them under the heading, and keep the rest:
 Before the dashboard plan, show the analysis in 3–5 lines – purpose · audience · numbers · split · time.
 The dashboard plan's question is the only confirmation; every later step still asks.
 
+## Final check
+
+Compare with a copy of `choices.json` taken before the write (standalone: check `analysis.json`). Measure every line and report it as passed or failed, with the numbers. Fix what fails and check again. What still fails, or could not be measured, is reported as such, never left out.
+
+1. The file parses, and 0 keys outside `analysis` changed.
+2. Every column in `kpis` and `dimensions` and every table in `tables` exists in the profile ("Keep my
+   model": in the model).
+3. Every KPI in `dashboard_plan` has a definition, a DAX draft and a visual, or a reason it is left out
+   (skip when `status` is `declined`).
+4. 5–7 questions asked, 3 in fast mode, each with 3 options. `asked` = that number (skip when `--resume`
+   asked nothing).
+5. The three lines in `model-decisions.md` = `decision`, `decider` and `compared_against`.
+
 ## What the answers change in pipeline-power-bi
 
 They change only which option is recommended and its order; they never skip a question or remove an option.
