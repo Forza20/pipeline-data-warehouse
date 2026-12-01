@@ -13,9 +13,10 @@
 //
 // Run it after build-model.js. Reads choices.json (build, tables, checks, expected_notes), profile.json and
 // pbip/<Name>.SemanticModel/definition. The expected values are the one thing it does not compute: they come
-// from the source files, in choices.json → checks[] = { name, dax, expected, assumes }. It adds three kinds of
+// from the source files, in choices.json → checks[] = { name, dax, expected, assumes }. It adds four kinds of
 // checks itself, all with expected 0: fact rows without a dimension row (one per active relationship), test
-// rows left (one per kept F27 step) and the filter contract of measures with `filters` (build-spec.md).
+// rows left (one per kept F27 step), the filter contract of measures with `filters` (build-spec.md) and the
+// driver tree of the dashboard plan (driver-checks.js).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -177,6 +178,8 @@ for (const st of B.staging || []) {
 // the total (filter-checks.js).
 const { contractChecks } = require('./filter-checks');
 for (const m of B.measures || []) for (const c of contractChecks(B, m, warnings)) add(c);
+// the driver tree of the dashboard plan: the drivers multiplied together give the goal (driver-checks.js)
+for (const c of require('./driver-checks').specChecks(choices, B, warnings)) add(c);
 // a measure that removes or replaces filters needs a contract, or nothing tests what it ignores
 const missingContract = (B.measures || []).filter((m) => !m.filters &&
   /\b(?:REMOVEFILTERS|ALL|ALLEXCEPT|ALLSELECTED|DATESBETWEEN|DATESINPERIOD)\s*\(/i.test(String(m.expr).replace(/"(?:[^"]|"")*"/g, '""'))).map((m) => m.name);

@@ -330,7 +330,11 @@ away are dropped.
 4. *Measures* (multiSelect, up to 4 per question, recommended ones first): **first the KPIs of
    `analysis.dashboard_plan`** (with their period comparisons), their DAX draft fixed to the model's table
    and column names, each option saying which dashboard visual it fills; a KPI the user unticks is a
-   visual the dashboard loses – say which, and update `dashboard_plan`. Then proposals from the columns –
+   visual the dashboard loses – say which, and update `dashboard_plan`. Then the measured drivers of
+   `dashboard_plan.driver_tree`, each written from its own columns with the goal's row filters (never through
+   the goal or another driver); write the chosen measure names to `goal.measure` and `drivers[].measure` and
+   the main split to `check_split`. A driver the user unticks gets `status: "missing"`, `needs: "measure left
+   out in step 5"`, and its check is dropped – say so. Then proposals from the columns –
    sum of each amount column ("Total amount"; with F14 *flag*: only rows with `amount issue = "ok"`, say
    so), row count of the fact ("Orders"), distinct count of each dimension key ("Customers"), average per
    row ("Average order value"), share of a flag ("Paid share"), latest complete month and previous month

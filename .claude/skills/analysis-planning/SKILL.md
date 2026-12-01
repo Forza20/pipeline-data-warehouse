@@ -121,9 +121,24 @@ How to draft it:
    snake_case and fixed to the model in step 5), `visuals` (where it stands) and `comparison` (from
    `comparisons`: vs last month, same month last year, last 3 vs previous 3 complete months, or none).
    A comparison the user chose becomes its own KPI (`revenue_ly`, `revenue_yoy_pct`).
+5. **Driver tree** – what moves the goal, so the report can say *why* it changed:
+   - **Goal:** the KPI the decision is about (default: the first KPI).
+   - **Drivers:** 2–4 per level, at most two levels, with one **formula** that multiplies them to the goal
+     ("Revenue = Customers × Orders per customer × Average order value"). A formula that adds gets no check.
+   - **Columns:** per driver the `table.column`s that measure it, and a DAX draft written **from those
+     columns**, with the same row filters as the goal (paid only, without cancelled). Never define a driver
+     through the goal or another driver (`DIVIDE ( [Revenue], [Orders] )`), and never as "the rest"
+     (goal ÷ the other drivers): the factors cancel out and the check always passes. Wrap the numerator in
+     `CONVERT ( …, DOUBLE )` when the column is a fixed decimal.
+   - **Missing:** a driver no column in the profile measures (visitors, conversion, cost) stays in the tree
+     with `status: "missing"`, no `dax` and no stand-in column; `needs` says which data would measure it.
+   - **Check:** `checks.dax` gets a row that the drivers multiplied give the goal, in total and per member of
+     `check_split` (the main split). With a missing driver there is no check; show "not checkable: <driver>
+     missing". The check proves the arithmetic, not that these are the right drivers.
 
 Show the plan in **one AskUserQuestion** (single-select) with the plan in `preview` – per page: the visuals
-and the KPI in each, then the KPIs with definition and DAX draft, then what is left out:
+and the KPI in each, then the KPIs with definition and DAX draft, then the driver tree (goal, formula, each
+driver with its columns or "missing – needs …"), then what is left out:
 "Use this dashboard plan (Recommended)" · "Change it" (ask in chat what to change, then show it again) ·
 "No dashboard – only the model". In fast mode show it as text and apply it.
 
@@ -163,6 +178,23 @@ user dropped in step 5). When the user changes a KPI or page later, update `dash
     "kpis": [ { "name": "Revenue", "definition": "sum of orders.amount, paid orders only",
                 "dax": "CALCULATE ( SUM ( orders[amount] ), orders[paid] = TRUE () )",
                 "visuals": ["exec: KPI tile 1", "exec: Revenue trend"], "comparison": "previous month" } ],
+    "driver_tree": {
+      "goal": { "name": "Revenue", "measure": "revenue", "columns": ["orders.amount", "orders.paid"] },
+      "formula": "Paying customers × Orders per customer × Average order value",
+      "check_split": "dim_customer[region]",
+      "drivers": [
+        { "name": "Paying customers", "measure": "paying_customers", "status": "measured", "columns": ["orders.customer_id", "orders.paid"],
+          "dax": "CALCULATE ( DISTINCTCOUNT ( orders[customer_id] ), orders[paid] = TRUE () )",
+          "formula": "Visitors × Conversion rate",
+          "drivers": [ { "name": "Visitors", "status": "missing", "columns": [], "dax": null, "needs": "web sessions per day" },
+                       { "name": "Conversion rate", "status": "missing", "columns": [], "dax": null, "needs": "web sessions per day" } ] },
+        { "name": "Orders per customer", "measure": "orders_per_customer", "status": "measured",
+          "columns": ["orders.order_id", "orders.customer_id", "orders.paid"],
+          "dax": "CALCULATE ( DIVIDE ( DISTINCTCOUNT ( orders[order_id] ), DISTINCTCOUNT ( orders[customer_id] ) ), orders[paid] = TRUE () )" },
+        { "name": "Average order value", "measure": "average_order_value", "status": "measured",
+          "columns": ["orders.amount", "orders.order_id", "orders.paid"],
+          "dax": "CALCULATE ( DIVIDE ( SUM ( orders[amount] ), DISTINCTCOUNT ( orders[order_id] ) ), orders[paid] = TRUE () )" } ]
+    },
     "left_out": [ { "page": "map", "reason": "no location column" } ]
   }
 }
@@ -170,6 +202,13 @@ user dropped in step 5). When the user changes a KPI or page later, update `dash
 
 `dashboard_plan.status`: `approved` (the user picked the plan), `changed` (approved after changes),
 `drafted` (fast mode), `declined` (no dashboard).
+
+`driver_tree`: `measure` (the model's measure name) and `check_split` (`Table[Column]` in the model) are filled
+in by pipeline-power-bi step 5; `columns` and `dax` are on the source columns. `status` is `measured` or
+`missing`. On the "Keep my model" path, fill them with the model's own names (a driver without a measure
+keeps `dax`, written on the model's columns; here that draft is used as it is), and run
+`node .claude\skills\pipeline-power-bi\scripts\driver-checks.js runs\<run-id>` after the copy: it writes
+`driver-check.dax` for DAX query view.
 
 Also write the first answer to the top of `runs/<run-id>/docs/model-decisions.md` (standalone: next to
 `analysis.json`), before anything else in the file. Create the file if it is missing; if it exists, replace
@@ -201,7 +240,7 @@ They change only which option is recommended and its order; they never skip a qu
 | 2 (sheets) | Tables in `analysis.tables` are recommended; a table no KPI or split needs is not, with the reason "not used by the analysis". |
 | 4 | Fixes on the KPI and split columns are named first in each table's step list. |
 | 4b | Facts are drafted around the KPIs' columns; dimensions around `analysis.dimensions`; a source no KPI or split uses is drafted as *left out (not used by the analysis)*. Review points on KPI definitions take the user's definition as the drafted answer. |
-| 5 | `dashboard_plan.kpis` become the first, recommended measures (named as the user named them, the DAX draft fixed to the model, the definition as the glossary entry); `comparisons` decide the period measures; the date table follows `time_grain`. |
+| 5 | The driver tree's measured drivers are recommended right after the KPIs; `driver_tree.measure` and `check_split` get the model's names. A driver the user unticks becomes `missing`. `dashboard_plan.kpis` become the first, recommended measures (named as the user named them, the DAX draft fixed to the model, the definition as the glossary entry); `comparisons` decide the period measures; the date table follows `time_grain`. |
 | 6 | `dashboard_plan` decides the recommended template and pages (pre-ticked in pbip-layout's questions); the plan is checked against the model and shown in its final form. |
 | 8.6 | pbip-layout maps each visual to the KPI the plan put there before any other match; a deviation is a decision in `layout-decisions.json`. |
 | 8.9 | `analysis.questions` become the grounded-answer questions (rephrased with the glossary terms), topped up with drafted ones to 3–5. |
