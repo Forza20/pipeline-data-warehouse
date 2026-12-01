@@ -37,7 +37,7 @@ left out, status).
   "analysis": { "purpose": "…", "audience": "sales managers",
                 "decision": "…", "decider": "…", "compared_against": "…", "questions": [], "kpis": [], "dimensions": [],
                 "time_grain": "month", "comparisons": [], "tables": [], "template_hint": "adventureworks", "asked": 6,
-                "dashboard_plan": { "status": "approved", "template": "adventureworks", "pages": [], "kpis": [], "left_out": [] } },
+                "dashboard_plan": { "status": "approved", "template": "adventureworks", "pages": [], "kpis": [], "driver_tree": { "goal": {}, "formula": "…", "drivers": [] }, "left_out": [] } },
   "tables": {
     "fact_orders": { "include": true, "source": { "kind": "csv", "file": "fact_orders.csv" },
       "table_name": "Sales", "role": "fact", "mode": "one-by-one",
