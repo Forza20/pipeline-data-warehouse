@@ -68,7 +68,8 @@ Power BI Desktop must be closed (`Check-Tools.ps1 -DesktopOnly` – only this, n
    variant and the step names the model really has; not kept findings stay in the log, so the user sees
    what was left as it is; then the model tables' own steps), `expected-values.md` and `checks.dax` (the
    `checks[]` from step 2, plus automatic checks with expected 0: fact rows without a dimension row per
-   active relationship, and test rows left per kept F27). Read its `warnings` (a check without `dax` or a
+   active relationship, test rows left per kept F27, and the dashboard plan's driver tree: the drivers
+   multiplied give the goal). Read its `warnings` (a check without `dax` or a
    numeric `expected` is skipped) and run it again after every rebuild.
    It also keeps `checks-basis.json`: what each model table and measure looked like when `checks[]` were
    computed. After a `--resume` that changes a table a given check reads (a new row, another filter), the
