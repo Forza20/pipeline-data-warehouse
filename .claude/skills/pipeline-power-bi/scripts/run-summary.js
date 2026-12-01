@@ -9,6 +9,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { readTree, treeLines } = require('./driver-checks');
 
 const runDir = path.resolve(process.argv[2] || '');
 const file = path.join(runDir, 'choices.json');
@@ -51,6 +52,7 @@ const S = {
       status: a.dashboard_plan.status || '', template: a.dashboard_plan.template || '',
       pages: (a.dashboard_plan.pages || []).map((p) => ({ key: p.key, visuals: (p.visuals || []).map((v) => ({ visual: v.visual, kpi: v.kpi || null, note: v.note || '' })) })),
       kpis: (a.dashboard_plan.kpis || []).map((k) => ({ name: k.name, definition: k.definition || '', comparison: k.comparison || '' })),
+      driverTree: readTree(c),
       leftOut: (a.dashboard_plan.left_out || []).map((x) => ({ page: x.page || x.visual || '', reason: x.reason || '' })),
     } : null },
   design: { facts: (d.facts || []).map((f) => ({ name: f.name, grain: f.grain, sources: f.sources || [] })),
@@ -77,6 +79,7 @@ if (S.analysis) {
       if (v.length) L.push(`  - ${p.key}: ${v.join(' · ')}`);
     }
     for (const k of P.kpis) L.push(`  - KPI ${k.name}: ${k.definition || '–'}${k.comparison ? ` (vs ${k.comparison})` : ''}`);
+    if (P.driverTree) treeLines(P.driverTree).forEach((t, i) => L.push(i ? `  ${t}` : `  - ${t}`));
     for (const x of P.leftOut) L.push(`  - Left out: ${x.page} – ${x.reason || '–'}`);
   } else {
     L.push('- Dashboard plan: none yet – run step 2b (analysis-planning) before going on');

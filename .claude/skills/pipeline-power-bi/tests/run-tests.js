@@ -560,6 +560,66 @@ check('summary: dashboard plan shows template, visual → KPI, KPI definitions a
   psum.includes('  - exec: KPI tile 1 (Total Revenue) → Revenue · KPI tile 4 (Return Rate) → – no returns') &&
   psum.includes('  - KPI Revenue: sum of orders.amount, paid only (vs previous month)') &&
   psum.includes('  - Left out: map – no location column'), psum.slice(0, 900));
+// the driver tree (driver-checks.js): checks in checks.dax, no check when a driver is missing or circular,
+// the tree in the summary, names rewritten by snake-names.js
+check('driver tree: a plan without one shows none', !psum.includes('Driver tree:'));
+{
+  const { driverChecks, specChecks, tmdlMeasures } = require(path.join(SKILL, 'scripts', 'driver-checks.js'));
+  const B = { naming: 'snake_case', measures: [
+    { name: 'revenue', expr: 'SUM ( fact_sales[amount] )' },
+    { name: 'orders', expr: 'DISTINCTCOUNT ( fact_sales[orders] )' },
+    { name: 'aov', expr: 'DIVIDE ( SUM ( fact_sales[amount] ), DISTINCTCOUNT ( fact_sales[orders] ) )' },
+    { name: 'aov_direct', expr: 'DIVIDE ( [Revenue], 2 )' }, { name: 'aov_indirect', expr: 'VAR x = [aov_direct]\nRETURN x' },
+    { name: 'aov_qualified', expr: "DIVIDE ( '_measures'[revenue], 2 )" }, { name: 'aov_text', expr: 'IF ( "[revenue]" = "a", 1 ) // [revenue]' } ] };
+  const D = (measure, extra) => ({ name: measure, measure, status: 'measured', ...extra });
+  const tree = (second, extra) => ({ analysis: { dashboard_plan: { driver_tree: { goal: D('revenue'), check_split: 'dim_customer[region]', drivers: [D('orders'), second], ...extra } } } });
+  const run1 = (second, extra) => { const w = []; return { c: specChecks(tree(second, extra), B, w), w }; };
+  const ok = run1(D('aov'));
+  check('driver tree: total and per-split check', ok.c.length === 2 && !ok.w.length && ok.c.every((x) => x.expected === 0) &&
+    ok.c[0].dax.startsWith("IF ( ISBLANK ( '_measures'[revenue] ) ||") && ok.c[0].dax.includes("CONVERT ( '_measures'[orders], DOUBLE ) * CONVERT ( '_measures'[aov], DOUBLE )") &&
+    ok.c[1].dax.startsWith("SUMX ( ALL ( 'dim_customer'[region] )"), JSON.stringify(ok));
+  const ms = run1({ name: 'Visitors', status: 'missing', columns: [], dax: null, needs: 'web sessions' });
+  check('driver tree: a missing driver gives no check and a warning', !ms.c.length && ms.w.length === 1 && /Visitors missing/.test(ms.w[0]), JSON.stringify(ms));
+  for (const n of ['aov_direct', 'aov_indirect', 'aov_qualified']) {
+    const r = run1(D(n));
+    check(`driver tree: ${n} reads the goal, no check`, !r.c.length && /cancel out/.test(r.w[0] || ''), JSON.stringify(r));
+  }
+  check('driver tree: text and comments are not references', run1(D('aov_text')).c.length === 2);
+  check('driver tree: a measure the model lacks gives no check', /no measure in the model for gone/.test(run1(D('gone')).w[0] || ''));
+  check('driver tree: an added formula gives no check', !run1(D('aov'), { operator: 'add' }).c.length);
+  const nested = run1(D('aov', { drivers: [{ name: 'Visitors', status: 'missing' }, { name: 'Rate', status: 'missing' }] }));
+  check('driver tree: missing sub-drivers do not stop the top check', nested.c.length === 2 && nested.w.length === 1, JSON.stringify(nested));
+  const keep = driverChecks({ goal: D('revenue'), drivers: [D('orders'), { name: 'AOV', status: 'measured', dax: 'AVERAGE ( T[a] )' }] },
+    { measures: B.measures, inline: true, mref: (n) => `[${n}]`, isMeasureTable: () => true }, []);
+  check('driver tree: keep-my-model uses a driver\'s own dax', keep.length === 1 && keep[0].dax.includes('CALCULATE ( AVERAGE ( T[a] ) )'), JSON.stringify(keep));
+  const td = path.join(TMP, 'drv-tmdl');
+  fs.mkdirSync(path.join(td, 'tables'), { recursive: true });
+  fs.writeFileSync(path.join(td, 'tables', 'M.tmdl'), "table M\n\n\tmeasure 'A b' =\n\t\t\tVAR x = 1\n\t\t\tRETURN [c]\n\t\tformatString: 0\n\n\tmeasure c = 2\n\t\tlineageTag: x\n");
+  const tm = tmdlMeasures(td);
+  check('driver tree: measures read from TMDL', tm.length === 2 && tm[0].name === 'A b' && tm[0].expr.includes('[c]') && !/formatString/.test(tm[0].expr) && tm[1].expr.trim() === '2', JSON.stringify(tm));
+
+  // in a run: checks.dax and the summary, then snake-names
+  const dr = path.join(TMP, 'drivers');
+  fs.mkdirSync(dr);
+  const ch = { run_id: 'drv', name: 'Drv', build: JSON.parse(JSON.stringify(spec)), ...JSON.parse(JSON.stringify({ analysis: anChoices.analysis })) };
+  ch.build.measures = [{ name: 'Total Sales', expr: 'SUM ( Sales[Amount] )' }, { name: 'Order Count', expr: 'COUNTROWS ( Sales )' },
+    { name: 'Order Value', expr: 'DIVIDE ( SUM ( Sales[Amount] ), COUNTROWS ( Sales ) )' }];
+  ch.build.roles = [];
+  ch.analysis.dashboard_plan.driver_tree = { goal: D('Total Sales', { columns: ['orders.amount'] }), formula: 'Order Count × Order Value', check_split: 'Customer[Region]',
+    drivers: [D('Order Count', { columns: ['orders.id'] }), D('Order Value', { columns: ['orders.amount'],
+      drivers: [{ name: 'Visitors', status: 'missing', needs: 'web sessions' }, { name: 'Rate', status: 'missing' }] })] };
+  fs.writeFileSync(path.join(dr, 'choices.json'), JSON.stringify(ch));
+  const go = (s, ...a) => spawnSync('node', [path.join(SKILL, 'scripts', s), dr, ...a], { encoding: 'utf8' });
+  const bdr = go('build-docs.js');
+  const dd = fs.existsSync(path.join(dr, 'checks.dax')) ? fs.readFileSync(path.join(dr, 'checks.dax'), 'utf8') : '';
+  check('driver tree: build-docs writes both rows and warns about the missing sub-drivers', (dd.match(/Total Sales = Order Count × Order Value \(/g) || []).length === 2 && /Visitors, Rate missing/.test(bdr.stdout), bdr.stdout + bdr.stderr);
+  const ds = go('run-summary.js').stdout || '';
+  check('driver tree: summary shows goal, columns and missing drivers', ds.includes('  - Driver tree: Total Sales = Order Count × Order Value (measured by orders.amount)') &&
+    ds.includes('    - Order Count: orders.id') && ds.includes('      - Visitors: missing – needs web sessions') && ds.includes('not checkable: Visitors, Rate missing'), ds.slice(0, 1500));
+  const sn = go('snake-names.js', '--apply');
+  const t2 = JSON.parse(fs.readFileSync(path.join(dr, 'choices.json'), 'utf8')).analysis.dashboard_plan.driver_tree;
+  check('driver tree: snake-names renames measures and split', t2.goal.measure === 'total_sales' && t2.drivers[1].measure === 'order_value' && t2.check_split === 'dim_customer[region]', JSON.stringify(t2) + sn.stderr);
+}
 const py = process.env.PYTHON || 'python';
 if (!QUICK) {
   res = spawnSync(py, ['-X', 'utf8', path.join(SKILL, 'scripts', 'model_health.py'), path.join(run, 'pbip'), '--profile', profFile, '--out', run], { encoding: 'utf8' });

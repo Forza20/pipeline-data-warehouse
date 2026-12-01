@@ -71,6 +71,9 @@ changing a script. Commands and flags per step are in [build-steps.md](build-ste
 - `measure-test.js` – a DAX query view test of a new or changed measure before it is saved (`DEFINE` + its
   checks and filter contract + a per-member breakdown); `filter-checks.js` turns a measure's `filters`
   into checks for it and for `checks.dax`.
+- `driver-checks.js` – the dashboard plan's driver tree as checks for `checks.dax` (drivers multiplied = goal,
+  in total and per `check_split`); no check, with a warning, when a driver is missing or defined through the
+  goal or another driver. Run alone on a "Keep my model" run it writes `driver-check.dax`.
 - `model_health.py` – model size and DAX rules (TODAY/NOW, `/` without DIVIDE, unknown references,
   typed-in results).
 - `run-summary.js` – the compact summary of a run's choices for `--resume`, step 1.4 and step 7

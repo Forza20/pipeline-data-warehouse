@@ -11,7 +11,7 @@
 //
 // Rewrites, consistently: choices.json → build (tables, columns – a renamed column keeps its query column
 // in `from` –, merges with loaded tables, inferMembers, date, relationships, measures + their DAX, roles),
-// build.naming = "snake_case", pii_not_personal, model.relationships, glossary examples, checks[].dax;
+// build.naming = "snake_case", pii_not_personal, model.relationships, glossary examples, checks[].dax, the driver tree's measures;
 // questions.json (measure, filters, dax); pbip/docs/ai_descriptions.json and description_notes.json keys; checks-basis.json keys;
 // the report's field references (Entity, Property, queryRef, nativeQueryRef in pbip/*.Report/definition).
 // M code is not touched: it works on the query's own column names, which do not change.
@@ -159,6 +159,14 @@ if (Array.isArray(choices.pii_not_personal)) choices.pii_not_personal = choices.
 if (choices.model && Array.isArray(choices.model.relationships)) choices.model.relationships = choices.model.relationships.map(refsInText);
 for (const g of choices.glossary || []) if (Array.isArray(g.examples)) g.examples = g.examples.map((e) => measureMap[e] || e);
 for (const c of choices.checks || []) if (c.dax) c.dax = dax(c.dax);
+// the driver tree's measures and split (its dax drafts are on the source columns and stay as they are)
+const tree = ((choices.analysis || {}).dashboard_plan || {}).driver_tree;
+if (tree) {
+  (function walk(nodes) {
+    for (const n of nodes) { if (n.measure) n.measure = measureMap[n.measure] || n.measure; walk(n.drivers || []); }
+  })([tree.goal, ...(tree.drivers || [])].filter(Boolean));
+  if (tree.check_split) tree.check_split = ref(tree.check_split);
+}
 
 const files = [];
 function save(file, obj) { files.push(path.relative(runDir, file)); if (APPLY) fs.writeFileSync(file, JSON.stringify(obj, null, 1) + '\n', 'utf8'); }
