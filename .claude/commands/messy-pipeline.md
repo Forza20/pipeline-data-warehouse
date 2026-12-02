@@ -184,7 +184,9 @@ Sections:
    validates (`powerbi-report-author validate`); in one `execute_sql` call on the gold schema: RLS on every
    table, select right and a policy for `powerbi_reader`, no `security definer` functions in the run's
    schemas, `pipeline_loader` has no rights left on bronze. Do not call `get_advisors` (its output covers
-   every schema in the project).
+   every schema in the project). Driver tree: run `node tools/driver-check.js runs\<run_id>` and paste its `tree`
+   lines. Missing `driver-tree.json`, a warning other than a missing driver, or a driver SQL check above 0 is a
+   technical error; a missing driver is a remark ("not checkable").
 3. **Numbers** – run `node tools/score.js runs/<run_id>`. It compares the agent's
    `medallion\docs\expected-values.json` with the answer key and prints the table (key → answer key → gold →
    difference → explanation `**?**`). Check one or two of the agent's numbers with your own SQL on
