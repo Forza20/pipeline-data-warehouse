@@ -90,6 +90,33 @@ in `DATA_DICTIONARY.md` yourself.
   `Return rate %`). Power Query parameters for the session-pooler host and database. Check that Power BI
   Desktop is closed (`Get-Process PBIDesktop` with a window) before writing; if it is open, set
   `waiting_for_user` and stop.
+- **Driver tree (Phase 7, before the measures):** what moves revenue, so the report can say *why* it
+  changed. Draft it from the gold columns before writing any measure:
+  - **Goal:** the revenue measure (`Revenue`, revenue statuses only).
+  - **Drivers:** 2–4 per level, at most two levels, with one **formula** that multiplies them to the goal
+    (retail: `Revenue = Customers × Orders per customer × Average order value`; hotel: guests × stays per
+    guest × average stay value). A formula that adds gets no check.
+  - **Columns:** per driver the gold `table.column`s that measure it, and the measure written **from those
+    columns**, with the same row filters as the goal (revenue statuses only). Never define a driver through
+    the goal or another driver (`DIVIDE ( [Revenue], [Orders] )`), and never as "the rest" (goal ÷
+    the other drivers): the factors cancel out and the check always passes. Wrap the numerator in
+    `CONVERT ( …, DOUBLE )` when the column is a fixed decimal.
+  - **Missing:** a driver no gold column measures (visitors, conversion, cost) stays in the tree with
+    `status: "missing"`, no measure and no stand-in column; `needs` says which data would measure it.
+  - Write the tree to `runs\<id>\medallion\docs\driver-tree.json`:
+    `{ "goal": { "name": "Revenue", "measure": "Revenue", "columns": [...] }, "formula": "…",
+    "check_split": "'<Dim table>'[<category column>]", "drivers": [ { "name": "…", "measure": "…",
+    "status": "measured" | "missing", "columns": [...], "needs": "…", "formula": "…", "drivers": [...] } ] }`.
+    `check_split` is the main split (category / room type / plan). Add the measured drivers as English
+    measures in the PBIP's measures table, in a display folder `Driver tree`.
+  - **Checks:** add one SQL check to `tests\quality_checks.sql` per level: the drivers multiplied on gold
+    equal the goal, in total and per `check_split` member, `ERR` = rows with a difference above 0.01 (expected 0).
+    After the TMDL is written, run `node tools/driver-check.js runs\<id>`: it writes
+    `medallion\tests\driver-check.dax` for DAX query view and refuses (warning) a driver that reads the
+    goal or a sibling. A warning other than a missing driver is an error: fix the measure and run it again.
+    With a missing driver there is no check; log "not checkable: <driver> missing".
+  - Log the tree in `model-decisions.md` as decision `DT-1` (goal, formula, each driver with its columns or
+    "missing – needs …", the check result). The check proves the arithmetic, not that the drivers are right.
 - **Validation:** `powerbi-report-author validate "<.Report folder>"` plus the skill's field-reference
   check. Do not open Desktop yourself – step 3 does that.
 - **Language:** every document you write is in English.
@@ -115,6 +142,8 @@ in `DATA_DICTIONARY.md` yourself.
    (allocated), `revenue_without_rep`}, `wide_long_rows` (rows in the long targets table).
    `tools/score.js` compares this file with the answer key.
 5. The PBIP, validated. `run.json` updated.
+6. `runs\<id>\medallion\docs\driver-tree.json`, the driver measures in the PBIP, and
+   `medallion	ests\driver-check.dax` (unless a driver is missing).
 
 Final message (at most 5 lines): schemas, row counts per layer, number of decisions, PBIP path, validation
 result, anything left open. The details are in the docs; do not repeat them.
