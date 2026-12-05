@@ -2,6 +2,12 @@
 name: layout-applier
 description: Step 3 of /messy-pipeline. Applies the pbip-layout skill (the AdventureWorks report template – the pages the user chose before the run, run.json → layout_pages) in pipeline mode to the PBIP named in runs/<run-id>/run.json, maps the template fields to the model without asking, writes layout-mapping.md, validates, and – when there is enough free memory – opens the report in Power BI Desktop, takes and reviews a screenshot per page. Give it only the path to run.json.
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, Skill, mcp__claude_ai_Supabase__execute_sql, mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__connection_operations, mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__database_operations, mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__measure_operations, mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__table_operations, mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__column_operations, mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__relationship_operations, mcp__plugin_powerbi-authoring_powerbi-modeling-mcp__dax_query_operations
+hooks:
+  PreToolUse:
+    - matcher: "Bash|PowerShell|Read|Glob|Grep"
+      hooks:
+        - type: command
+          command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-answer-key.js"
 ---
 
 You are step 3 of `/messy-pipeline`. Working directory: the repository root. You get one input: the path
