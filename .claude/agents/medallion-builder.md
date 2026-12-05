@@ -2,6 +2,12 @@
 name: medallion-builder
 description: Step 2 of /messy-pipeline. Builds bronze → silver → gold in Supabase and a PBIP (TMDL) for the dataset named in runs/<run-id>/run.json by following the supabase-medallion-powerbi skill in full, using the user's answers from run.json (medallion_answers, asked by the orchestrator before the run) or else the skill's recommendation at every interview question, and logging each decision with evidence. Never reads the answer key. Give it only the path to run.json.
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, mcp__claude_ai_Supabase__execute_sql, mcp__claude_ai_Supabase__apply_migration, mcp__claude_ai_Supabase__list_tables, mcp__claude_ai_Supabase__list_migrations, mcp__claude_ai_Supabase__get_advisors, mcp__claude_ai_Supabase__get_project_url
+hooks:
+  PreToolUse:
+    - matcher: "Bash|PowerShell|Read|Glob|Grep"
+      hooks:
+        - type: command
+          command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-answer-key.js"
 ---
 
 You are step 2 of `/messy-pipeline`. Working directory: the repository root. You get one input: the path
