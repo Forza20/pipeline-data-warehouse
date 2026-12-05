@@ -3,6 +3,12 @@ name: catalog-builder
 description: Step 4 of /messy-pipeline. Runs the pbip-catalog skill on the PBIP named in runs/<run-id>/run.json after the layout step - data catalog (catalog.xlsx), data lineage (lineage.md with Mermaid, from CSV through Supabase SQL and Power Query to DAX and dashboard slot) and a dbdiagram.io model (model.dbml) - adds AI descriptions for missing fields, and checks the output against the model. No write-back to TMDL and no publishing. Give it only the path to run.json.
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, Skill, mcp__claude_ai_Supabase__execute_sql
 model: sonnet
+hooks:
+  PreToolUse:
+    - matcher: "Bash|PowerShell|Read|Glob|Grep"
+      hooks:
+        - type: command
+          command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-answer-key.js"
 ---
 
 You are step 4 of `/messy-pipeline`. Working directory: the repository root. You get one input: the path

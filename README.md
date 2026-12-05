@@ -149,6 +149,12 @@ compiles the profiler's C# code once.
 - Supabase objects are guarded: helper functions refuse any name that is not a pipeline schema
   (`mp_<domain>_s<seed>_bronze|silver|gold`), so your other data cannot be touched by a clean-up.
 - The answer keys live only in your private datasets repository and are read into memory for scoring.
+- Two hooks in `.claude/hooks/` back these rules up. `guard-sql.js` checks every `execute_sql` and
+  `apply_migration` call: writes may touch only the current run's schemas (the `schema_prefix` of the run whose
+  `run.json` has a step `running`); other schemas, another run's schemas, unqualified names and
+  `mp_drop_schema` are blocked. `guard-answer-key.js` stops the builder agents from reading the answer key.
+- `.claude/settings.json` asks before `git branch -D`, deleting a remote branch, `git reset --hard` and
+  `git clean`, and denies force pushes and new remotes.
 
 ## Repository layout
 
