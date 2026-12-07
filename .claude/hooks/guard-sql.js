@@ -9,6 +9,11 @@
 // - a write with an unqualified name              -> blocked (it would land in public)
 // - no current run found                          -> mp_ writes ask the user instead
 // Read-only statements pass untouched. Exit 2 blocks and sends stderr back. Unsure = blocked.
+//
+// Also runs on Bash and PowerShell: `psql *` is allowed in settings.json, so SQL sent through psql
+// gets the same checks. The SQL is read from -c/--command, -f/--file and `< file`. A psql call whose
+// SQL cannot be read (a pipe, a heredoc, an interactive session) asks the user. Writes to temp tables
+// created in the same SQL (e.g. `\copy raw_lines` in load.sql) are allowed without a schema.
 const fs = require('fs');
 const path = require('path');
 // runs/.current-run (written for run-reviewer) when the helper exists; else the "running" run.json.
@@ -37,6 +42,7 @@ const TARGETS = [
   ['\\b(?:in|on)\\s+schema\\s+(' + IDENT + '(?:\\s*,\\s*' + IDENT + ')*)', 'schema'],
   ['\\bcall\\s+(' + QNAME + ')', 'call'],
   ['\\bcomment\\s+on\\s+(?:column|table|view|function|procedure|schema)\\s+(' + QNAME + ')', 'comment'],
+  ['(?:\\\\|\\b)copy\\s+(' + QNAME + ')\\s*(?:\\([^)]*\\)\\s*)?from\\b', 'copy'],
 ];
 const NOT_A_NAME = new Set(['set', 'on', 'of', 'nowait', 'skip', 'cascade', 'restrict', 'restart', 'continue']);
 
@@ -45,7 +51,14 @@ process.stdin.on('data', d => (raw += d));
 process.stdin.on('end', () => {
   let q = '';
   try {
-    q = String((JSON.parse(raw).tool_input || {}).query || '');
+    const input = JSON.parse(raw.replace(/^﻿/, ''));
+    const ti = input.tool_input || {};
+    if (typeof ti.command === 'string') {
+      q = psqlSql(ti.command, input.cwd || process.cwd());
+      if (q === null) process.exit(0); // not a psql call
+    } else {
+      q = String(ti.query || '');
+    }
   } catch (e) {
     block('unreadable hook input');
   }
@@ -81,8 +94,59 @@ process.stdin.on('end', () => {
   process.exit(0);
 });
 
+// The SQL a shell command sends through psql, '' when it sends none, or null when it is not psql.
+// Asks the user (and exits) when psql runs but its SQL cannot be read.
+function psqlSql(cmd, cwd) {
+  // psql as the command itself (bare, by path, quoted path or PowerShell `& $psql`), not a mention.
+  const HEAD = /(?:^|[;&|(\n])\s*(?:&\s*)?(?:"[^"]*[\\\/]psql(?:\.exe)?"|'[^']*[\\\/]psql(?:\.exe)?'|(?:[^\s"';&|]*[\\\/])?psql(?:\.exe)?|\$psql)(?=\s|$)/i;
+  if (!HEAD.test(cmd)) return null;
+  const parts = [];
+  const quoted = '"((?:[^"\\\\`]|\\\\.|`.)*)"|\'((?:[^\']|\'\')*)\'';
+  const cRe = new RegExp('(?:^|\\s)(?:-[a-zA-Z]*c|--command(?:=|\\s))\\s*(?:' + quoted + '|(\\S+))', 'g');
+  let m;
+  while ((m = cRe.exec(cmd))) {
+    if (m[1] !== undefined) parts.push(m[1].replace(/\\(["\\$`])/g, '$1').replace(/`(.)/g, '$1'));
+    else if (m[2] !== undefined) parts.push(m[2].replace(/''/g, "'"));
+    else parts.push(m[3]);
+  }
+  const files = [];
+  const fRe = new RegExp('(?:^|\\s)(?:-f|--file(?:=|\\s))\\s*(?:' + quoted + '|(\\S+))', 'g');
+  while ((m = fRe.exec(cmd))) files.push(m[1] || m[2] || m[3]);
+  const inRe = /(?:^|\s)<\s*(?:"([^"]+)"|'([^']+)'|([^\s<]\S*))/g;
+  while ((m = inRe.exec(cmd))) files.push(m[1] || m[2] || m[3]);
+  for (const f of files) {
+    if (f === '-') askUser('psql reads SQL from stdin, which this hook cannot see');
+    try {
+      parts.push(fs.readFileSync(path.resolve(cwd, f.replace(/^\/([a-zA-Z])\//, '$1:/')), 'utf8'));
+    } catch (e) {
+      askUser('psql runs ' + f + ', which this hook could not read');
+    }
+  }
+  if (!parts.length) {
+    if (/<<|\|\s*(?:&\s*)?["']?(?:[\w:\\\/. -]*[\\\/])?psql/i.test(cmd) || !/(?:^|\s)(?:--version|-V|--help|-\?|-l|--list)(?:\s|$)/.test(cmd)) {
+      askUser('psql runs SQL this hook cannot read (a pipe, a heredoc or an interactive session)');
+    }
+    return '';
+  }
+  return parts.join(';\n');
+}
+
+function askUser(why) {
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+    hookEventName: 'PreToolUse',
+    permissionDecision: 'ask',
+    permissionDecisionReason: why + ' (project hook guard-sql.js).',
+  } }));
+  process.exit(0);
+}
+
 function findTargets(low) {
   const out = [];
+  // Temp tables created anywhere in this SQL may be written without a schema.
+  const temps = new Set();
+  const tRe = new RegExp('\\bcreate\\s+(?:global\\s+|local\\s+)?(?:temp|temporary)\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?(' + IDENT + ')', 'gi');
+  let tm;
+  while ((tm = tRe.exec(low))) temps.add(tm[1].replace(/^"|"$/g, '').toLowerCase());
   for (const stmt of low.split(';')) {
     for (const [src, verb] of TARGETS) {
       const re = new RegExp(src, 'gi');
@@ -94,6 +158,7 @@ function findTargets(low) {
         for (const q of names.split(/\s*,\s*/)) {
           const parts = (q.match(new RegExp(IDENT, 'gi')) || []).map(p => p.replace(/^"|"$/g, '').replace(/""/g, '"').toLowerCase());
           if (!parts.length || NOT_A_NAME.has(parts[0])) continue;
+          if (parts.length === 1 && temps.has(parts[0]) && !/^(schema|create)$/.test(verb) && !kind.startsWith('schema')) continue;
           let schema = '';
           if (verb === 'schema' || kind.startsWith('schema')) schema = parts[0];
           else if ((kind === 'index' && verb === 'create') || /^(trigger|policy|rule)$/.test(kind)) continue; // a bare name; its table is checked by 'on'
