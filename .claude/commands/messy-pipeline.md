@@ -21,8 +21,8 @@ was meant.
 - Supabase project `<project_ref>` is `ACTIVE_HEALTHY` (`list_projects`), and `public.mp_drop_schema`,
   `mp_grant_reader`, `mp_grant_loader`, `mp_revoke_loader` exist (`select to_regprocedure('public.<name>(text)')`).
   Missing: point to `supabase/migrations/` (the user runs the files in the SQL Editor) and stop.
-- psql login: `%APPDATA%\postgresql\pgpass.conf` has a line containing `pipeline_loader.<project_ref>` (test
-  with `Select-String -Quiet`, never print the file), then
+- psql login. Do not open, search or print the password file: a working `-w` login already proves it has
+  the right line. Test with
   `& "<psql>" "host=<pooler_host> port=<pooler_port> dbname=postgres user=pipeline_loader.<project_ref> sslmode=require" -w -c "select current_user"`.
   Fails: ask the user to fix the password or the pgpass line, and stop.
 - `datasets\` is a clone of `<owner>/<datasets_repo>`. Visibility (`gh repo view <owner>/<datasets_repo> --json visibility`):
