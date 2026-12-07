@@ -3,7 +3,8 @@
 // Rules:
 // - a command that mentions push but is not a plain `git -C <path> push ...` -> blocked
 // - a push chained with other commands (&&, ;, |, newline)                   -> blocked
-// - a push to <project>/datasets (dataset-publisher)                          -> allowed
+// - a remote other than origin, a refspec with ":" or "+", or an extra flag  -> blocked
+// - a push to <project>/datasets: only `push [-u] origin main`                -> allowed
 // - a push to any other repo (for example your vault)                         -> asks you first
 // Force pushes are already denied in settings.json. Exit 2 blocks and sends stderr back.
 // Unsure = blocked.
@@ -40,7 +41,7 @@ process.stdin.on('data', (d) => (raw += d));
 process.stdin.on('end', () => {
   let input;
   try {
-    input = JSON.parse(raw);
+    input = JSON.parse(raw.replace(/^﻿/, ''));
   } catch (e) {
     block('could not read hook input');
   }
@@ -58,6 +59,28 @@ process.stdin.on('end', () => {
   const cwd = input.cwd || process.cwd();
   const projectDir = process.env.CLAUDE_PROJECT_DIR || cwd;
   const abs = /^([a-zA-Z]:|\/|\\\\)/.test(target) ? target : path.resolve(cwd, target);
-  if (norm(abs) === norm(path.join(projectDir, 'datasets'))) process.exit(0);
-  ask('push to ' + target + ' is outside datasets/. Confirm this repo and branch.');
+
+  // What follows `push`: flags, then exactly `origin <branch>` (or `origin --delete <branch>`).
+  const OK_FLAGS = new Set(['-u', '--set-upstream', '-q', '--quiet', '-v', '--verbose']);
+  const rest = cmd.trim().slice(m[0].length).trim().split(/\s+/).filter(Boolean);
+  let del = false;
+  const pos = [];
+  for (const a of rest) {
+    if (a === '--delete' || a === '-d') del = true;
+    else if (OK_FLAGS.has(a)) continue;
+    else if (a.startsWith('-')) block('flag ' + a + ' is not allowed in a pipeline push');
+    else pos.push(a.replace(/^["']|["']$/g, ''));
+  }
+  if (pos[0] !== 'origin' || pos.length !== 2) {
+    block('push exactly one branch to origin: `git -C <repo> push origin <branch>`');
+  }
+  const branch = pos[1];
+  if (branch.includes(':') || branch.startsWith('+')) block('refspecs with ":" or "+" are not allowed');
+
+  if (norm(abs) === norm(path.join(projectDir, 'datasets'))) {
+    if (del || branch !== 'main') block('datasets/ takes only `push origin main`');
+    process.exit(0);
+  }
+  if (del && branch === 'main') block('deleting main is not allowed');
+  ask('push to ' + target + ' (' + (del ? 'delete ' : '') + branch + ') is outside datasets/. Confirm this repo and branch.');
 });
