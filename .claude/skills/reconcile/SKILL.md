@@ -53,7 +53,7 @@ the source side and DAX queries on the model side. Write the page to `runs/<run-
 and hand the cause back to pipeline-power-bi, which fixes the step and rebuilds. Alone, this skill needs
 no other skill.
 
-## Never
+## Keep the numbers as they are
 
-- Never changes a number on either side.
-- Never calls it a rounding difference without showing the rows.
+- Leave both sides unchanged and report the difference: changing a number to make it match hides a real fault.
+- Call a difference rounding only with the rows that show it: the label alone can hide a missing filter or a doubled join.
