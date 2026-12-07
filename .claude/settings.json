@@ -119,7 +119,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__.*__(execute_sql|apply_migration)",
+        "matcher": "mcp__.*__(execute_sql|apply_migration)|Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
