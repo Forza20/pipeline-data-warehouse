@@ -99,7 +99,9 @@
       "Bash(rm -rf datasets)",
       "Bash(rm -rf datasets/)",
       "Bash(rm -rf runs)",
-      "Bash(rm -rf runs/)"
+      "Bash(rm -rf runs/)",
+      "Bash(rm -rf runs/* *)",
+      "Bash(rm -rf datasets/runs/* *)"
     ],
     "ask": [
       "Bash(git branch -D*)",
@@ -124,6 +126,17 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-sql.js\"",
             "timeout": 10,
             "statusMessage": "Checking SQL stays in this run's schemas"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git-push.js\"",
+            "timeout": 10,
+            "statusMessage": "Checking git push targets"
           }
         ]
       }
