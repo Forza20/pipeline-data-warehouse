@@ -9,9 +9,9 @@ English public version of the `/messy-pipeline` test bench. It builds a messy da
 - Datasets: `datasets/` (see `datasets/README.md`)
 - Report profiles: `profiles/`
 - Runs: `runs/<run-id>/` (see `runs/CLAUDE.md`)
-- Supabase migrations: `supabase/` (see `supabase/CLAUDE.md`)
+- Supabase migrations: `supabase/migrations/` (bronze, silver, gold). Apply in file-name order.
 - Scripts: `tools/` (see `tools/CLAUDE.md`)
-- Licenses: `licenses/` (see `licenses/CLAUDE.md`)
+- Licenses: `licenses/` holds the third-party licenses. The repo license is `LICENSE`; third-party notes are in `NOTICE.md`.
 - Settings: `pipeline.config.json` (template: `pipeline.config.example.json`)
 
 A Danish working copy of this bench is kept separately. Fixes go to both.
