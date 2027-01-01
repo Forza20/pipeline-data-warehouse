@@ -78,6 +78,11 @@ const out = (r) => `${r.stdout || ''}${r.stderr || ''}`;
     check(`${n}: listed as auto-loaded in pipeline-power-bi`, new RegExp('\\|\\s*`' + n + '`\\s*\\|').test(main));
   }
   check('step 6 runs layout, catalog and governance without a question', /related skills run automatically/i.test(main));
+  // impeccable is third-party and not in the repo, so only the wiring is checked, not the install.
+  check('impeccable: listed as auto-loaded in pipeline-power-bi', /\|\s*`impeccable`\s*\|\s*step 8\.6b, always/.test(main));
+  const ref = (f) => fs.readFileSync(path.join(SKILLS, 'pipeline-power-bi', 'references', f), 'utf8');
+  check('the design pass works without screenshots', /--preview/.test(ref('design-pass.md')));
+  check('fast mode runs the design pass', /\| 8\.6b \|.*impeccable always runs/.test(ref('fast-mode.md')));
   check('a loaded skill in another language does not change the run language', /principle 7 still wins/.test(main));
 }
 

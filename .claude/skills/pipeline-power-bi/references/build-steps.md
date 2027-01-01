@@ -133,6 +133,8 @@ Power BI Desktop must be closed (`Check-Tools.ps1 -DesktopOnly` – only this, n
      template's measures (snake_case, folders Marketing/Sales/Finance/Home) and the funnel stages
      (`parameters[]`, kind `list`) go into the spec, never by hand into TMDL; a missing column the source has
      the parts for (cycle days, new-customer flag) is a cleaning step, decided like any other.
+   - **impeccable** (step 8.6b): the design pass, right after pbip-layout and before the catalog:
+     [design-pass.md](design-pass.md).
    - **pbip-catalog**: `build_catalog.py <pbip> --missing-only` (its fast path: only the list of missing
      descriptions, in about a second), then AI descriptions for every missing field (its step 3, with keys
      described from the relationships) and **one** full run with `--ai-descriptions … --html`. Report: counts,

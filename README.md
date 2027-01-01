@@ -179,6 +179,7 @@ pipeline.config.example.json            the shape of your pipeline.config.json
 | `pbip-catalog` | data catalog (Excel), lineage (Mermaid/HTML), dbdiagram.io model (optional) |
 | `pbip-governance` | the PBIP parser `pbip-catalog` builds on, PII heuristics |
 | `reconcile` | finds where two numbers that should agree diverge (used when scoring) |
+| `impeccable` (third-party, not included) | judges the dashboard layout in every `pipeline-power-bi` run; install it in `.claude/skills/` or `~/.claude/skills/` from [pbakaus/impeccable](https://github.com/pbakaus/impeccable), otherwise the step is skipped |
 | `pr-review` | reviews a skill fix before it is merged |
 | `pipeline-power-bi` | CSV files and Excel workbooks → profile → cleaning steps you switch on or off per table/sheet → PBIP/TMDL with named Power Query steps (no database) |
 

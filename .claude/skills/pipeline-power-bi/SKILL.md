@@ -83,7 +83,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\pipeline-powe
 ```
 In the same check, confirm the related skills are next to this one (`.claude/skills/<name>/SKILL.md` for
 `analysis-planning`, `pbip-layout`, `pbip-catalog`, `pbip-governance`, `reconcile`, `review-report`,
-`schema-dummy-data`, `messy-dataset`). A missing one: say which, and which part of the run it switches off.
+`schema-dummy-data`, `messy-dataset`), and that `impeccable` can be loaded (references/design-pass.md, section 1).
+A missing one: say which, and which part of the run it switches off.
 In the same turn, start the profiler's warm-up **in the background** (`run_in_background`) – it compiles and
 caches the profiler's C# parts once (about 5 seconds on a new PC), so step 2 does not wait for it:
 ```
@@ -356,7 +357,8 @@ away are dropped.
 The run always ends with an **overview page** (`overview.html`, step 8.7) and a **DAX check file**
 (`checks.dax`) – they are part of the hand-over, not extras.
 
-**The related skills run automatically.** Dashboard (**pbip-layout**), catalog (**pbip-catalog**) and
+**The related skills run automatically.** Dashboard (**pbip-layout**, always followed by the design pass with
+**impeccable**, step 8.6b), catalog (**pbip-catalog**) and
 governance (**pbip-governance**) are on in every run, normal and fast – `extras.layout`, `extras.catalog`
 and `extras.governance` are `true` without a question. Say it in one line ("Dashboard, catalog and
 governance run automatically – say 'skip <name>' to leave one out"). A skill is off only when the user says
@@ -428,6 +430,9 @@ flags and details of the eleven parts below, and the drift check for new files. 
    Danish): principle 7 still wins – pass "English" in the Skill args, and write every description, mapping,
    decision and text they produce in English. A visible column the PII audit flags goes back to the user: hide, keep or remove;
    `pii_not_personal[]` for reviewed false positives.
+   **6b. Design pass (always, also in fast mode):** right after pbip-layout and before the catalog, **impeccable**
+   judges the layout of every page, following [references/design-pass.md](references/design-pass.md). It works
+   without screenshots. Skipped only when impeccable is not installed or there is no dashboard.
 7. **Overview page** (`overview.html`; published as `overview.page.html` only when the user chose it).
 8. **`checks.dax`** – one `EVALUATE` with a Difference per check.
 9. **Grounded-answer test** – 3–5 business questions with expected numbers from the source files.
@@ -478,12 +483,12 @@ Commands and both ways to run the checks: [references/build-steps.md](references
 
 **First the decisions still open** (principle 1): the open review points (`design.review`), the
 `handover_notes` that are choices (a row left out, a value treated a certain way), visible PII the audit
-flagged, pbip-layout's `layout-decisions.json`, and the model-health warnings (one multiSelect, e.g.
+flagged, pbip-layout's `layout-decisions.json`, the design pass's open changes (`extras.design_pass`), and the model-health warnings (one multiSelect, e.g.
 "Remove the unused fact columns: …"). Ask them with AskUserQuestion (max 4 per call, as few calls as fit): each
 question stands on its own, says what was applied, has your recommendation first with "(Recommended)"
 and its reason, then 1–3 alternatives with their effect. Keep the answers in `choices.json`; an answer
 that differs from what was applied changes the spec or the layout config, then `rebuild.js` (and
-pbip-layout's `gen-report.js`) runs again before the hand-over text. A point that is only information
+pbip-layout's `gen-report.js`, then the accepted design-pass changes) runs again before the hand-over text. A point that is only information
 (not a choice) stays a note.
 
 What was built and the result of the check; links relative to the repository root to
@@ -491,7 +496,7 @@ What was built and the result of the check; links relative to the repository roo
 (always – its full path in the run folder, step 9),
 `grounded-answers.md` (with the open review points from `design.review`), `model-context.md`,
 `model-health.md` (and what the user chose to remove),
-`cleaning-log.md`, `expected-values.md`, `report-review.md`, and what the chosen skills made (`layout-mapping.md`,
+`cleaning-log.md`, `expected-values.md`, `report-review.md`, `design-pass.md`, and what the chosen skills made (`layout-mapping.md`,
 `pbip/docs/catalog.xlsx`, `pbip/docs/descriptions.xlsx` (name and description of every measure, column and table – all are described in the model), `lineage.html`, `model.dbml`, `governance/handover.md` and the wiki zip, the
 Obsidian note); the governance flags in one line (visible personal data, RLS roles); how to change a choice later: `/pipeline-power-bi --resume <run-id>` → "Change the cleaning of a
 table" → rebuild, or in Power BI Desktop → Transform data → *Applied steps* → right-click a step →
@@ -519,11 +524,13 @@ This skill is never finished. Improve it as you use it.
 | 4 | [references/fix-catalog.md](references/fix-catalog.md) – every fix: recommended or not, variants, the M step, whether it changes the numbers – **only** when the user chooses "step by step" |
 | 4b | [references/modeling-guide.md](references/modeling-guide.md) – star schema rules and checklist; [references/model-review.md](references/model-review.md) – the six review points and their evidence |
 | 8 | [references/build-steps.md](references/build-steps.md) – commands, flags, the other skills, drift check (also before a `--resume` that rebuilds); [references/build-spec.md](references/build-spec.md) – the `build` spec. **Not** [references/source-model.md](references/source-model.md) in a normal build: `build-model.js` writes all M and TMDL from the spec – read it only for a load or refresh error, or to write an `M` step or op by hand |
+| 8.6b | [references/design-pass.md](references/design-pass.md): the layout critique with impeccable, with or without screenshots |
 | 9 | [references/build-steps.md](references/build-steps.md) → "Step 9" – the two ways to run the checks, `record-checks.js`, the DAX guide |
 | Any script | [references/scripts.md](references/scripts.md) – what each script does |
 | PBIP/TMDL load errors | `../supabase-medallion-powerbi/references/tmdl-templates.md` (sections 1, 2, 4, 6–11) and `../supabase-medallion-powerbi/references/troubleshooting.md` |
 
-**Related skills – loaded automatically in a run, each also usable alone** (all in `.claude/skills/`, each
+**Related skills – loaded automatically in a run, each also usable alone** (all in `.claude/skills/` except
+`impeccable`, each
 loaded with the Skill tool at its step, never imitated):
 
 | Skill | Loaded in a run | Alone |
@@ -532,6 +539,7 @@ loaded with the Skill tool at its step, never imitated):
 | `schema-dummy-data` | step 1, "Only a schema" | `/schema-dummy-data` – XLSX to Downloads |
 | `messy-dataset` | step 1, "A new messy dataset" | `/messy-dataset` |
 | `pbip-layout` | step 6 + 8.6, always | `apply layout.md` on any PBIP |
+| `impeccable` | step 8.6b, always when there is a dashboard (third-party, installed separately) | `/impeccable` on a web page |
 | `pbip-catalog` | step 6 + 8.6, always | `Catalog: <project>` |
 | `pbip-governance` | step 6 + 8.6, always | `/pbip-governance` on any PBIP |
 | `reconcile` | step 9, on any difference not explained at once | `/reconcile` on two numbers |
