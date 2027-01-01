@@ -488,7 +488,7 @@ flagged, pbip-layout's `layout-decisions.json`, the design pass's open changes (
 question stands on its own, says what was applied, has your recommendation first with "(Recommended)"
 and its reason, then 1–3 alternatives with their effect. Keep the answers in `choices.json`; an answer
 that differs from what was applied changes the spec or the layout config, then `rebuild.js` (and
-pbip-layout's `gen-report.js`, then the accepted design-pass changes) runs again before the hand-over text. A point that is only information
+pbip-layout's `gen-report.js`, then the accepted design-pass changes and both checks, design-pass.md section 4) runs again before the hand-over text. A point that is only information
 (not a choice) stays a note.
 
 What was built and the result of the check; links relative to the repository root to
